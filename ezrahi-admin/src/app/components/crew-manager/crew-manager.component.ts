@@ -3,8 +3,10 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -18,13 +20,21 @@ import {
 import { LiveService, LiveParticipant } from '../../services/live.service';
 import { EventService } from '../../services/event.service';
 import { InviteService } from '../../services/invite.service';
-import { EventRoleConfig, FieldEvent, rolesForEvent } from '../../models/event.model';
-import { inviteLink, inviteWhatsAppText } from '../../models/invite.model';
+import {
+  BASE_ROLES,
+  EventRoleConfig,
+  FieldEvent,
+  defaultRolesConfig,
+  rolesForEvent,
+} from '../../models/event.model';
+import { RoleInvite, inviteLink, inviteWhatsAppText } from '../../models/invite.model';
 import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels';
 
 /**
- * /org/activities/:id/crew — clean per-activity crew management:
- * add (role invite), edit (name/phone), change role, remove.
+ * /org/activities/:id/crew — the single crew-management surface (merged the
+ * former /invites screen into it): crew table with add (role invite) /
+ * edit / change role / remove, plus the per-event roles editor and the
+ * existing invite links.
  */
 @Component({
   selector: 'app-crew-manager',
@@ -34,8 +44,10 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
     RouterLink,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatIconModule,
     MatSelectModule,
+    MatSlideToggleModule,
     MatTableModule,
     MatSnackBarModule,
     MatTooltipModule,
@@ -46,17 +58,77 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
       <div class="head">
         <div>
           <h2>ניהול צוות — {{ event()?.name ?? '…' }}</h2>
-          <p class="sub">הוספה בהזמנה · עריכת פרטים · שינוי תפקיד · הסרה</p>
+          <p class="sub">הוספה בהזמנה · עריכת פרטים · שינוי תפקיד · הסרה · תפקידי האירוע</p>
         </div>
         <div class="ops">
-          <a mat-stroked-button [routerLink]="['/org/activities', eventId(), 'invites']" matTooltip="הגדרת שמות/צבעים/הרשאות לתפקידים">
-            <mat-icon>badge</mat-icon> תפקידי האירוע
-          </a>
-          <button mat-flat-button color="primary" (click)="inviteOpen.set(!inviteOpen())">
-            <mat-icon>person_add</mat-icon> {{ inviteOpen() ? 'סגור' : 'הוספת איש צוות' }}
+          <button mat-stroked-button type="button" (click)="rolesOpen.set(!rolesOpen())">
+            <mat-icon>badge</mat-icon> {{ rolesOpen() ? 'סגור תפקידים' : 'תפקידי האירוע' }}
+          </button>
+          <button mat-flat-button color="primary" type="button" (click)="inviteOpen.set(!inviteOpen())">
+            <mat-icon>person_add</mat-icon> {{ inviteOpen() ? 'סגור הזמנות' : 'הוספת איש צוות' }}
           </button>
         </div>
       </div>
+
+      @if (rolesOpen()) {
+        <mat-card class="card roles-card">
+          <div class="roles-head">
+            <div>
+              <h3>תפקידי האירוע</h3>
+              <p class="sub2">שמות, צבעים והרשאות לאירוע הזה בלבד — 8 התפקידים הקבועים נשארים קבועים. הדגלים בהפקת הזמנה נקבעים אוטומטית לפי התפקיד.</p>
+            </div>
+            <div class="row">
+              <button mat-stroked-button type="button" (click)="resetRoles()" [disabled]="rolesSaving()">ברירת מחדל</button>
+              <button mat-flat-button color="primary" type="button" (click)="saveRoles()" [disabled]="rolesSaving() || !rolesDirty()">
+                @if (rolesSaving()) { <app-loader size="sm" color="#fff"></app-loader> } @else { שמור תפקידים }
+              </button>
+            </div>
+          </div>
+          <div class="role-grid">
+            <div class="role-row head">
+              <span>תפקיד</span>
+              <span>שם מותאם</span>
+              <span>צבע</span>
+              <span>ניהולי</span>
+              <span>מזמין</span>
+              <span>רואה</span>
+            </div>
+            @for (r of roles(); track r.id; let i = $index) {
+              <div class="role-row">
+                <span class="base-role">{{ baseTitle(r.id) }}</span>
+                <input
+                  class="title-input"
+                  [value]="r.title"
+                  [placeholder]="baseTitle(r.id)"
+                  (input)="setRoleField(i, 'title', $any($event.target).value)" />
+                <input
+                  class="color-input"
+                  type="color"
+                  [value]="r.color"
+                  (input)="setRoleField(i, 'color', $any($event.target).value)" />
+                <mat-checkbox
+                  [checked]="r.isManagerial"
+                  (change)="setRoleField(i, 'isManagerial', $event.checked)"></mat-checkbox>
+                <mat-checkbox
+                  [checked]="r.canInvite"
+                  (change)="setRoleField(i, 'canInvite', $event.checked)"></mat-checkbox>
+                <mat-select
+                  class="vis-select"
+                  multiple
+                  [value]="r.visibleRoles"
+                  placeholder="כולם"
+                  (selectionChange)="setRoleField(i, 'visibleRoles', $event.value)">
+                  @for (o of roles(); track o.id) {
+                    @if (o.id !== r.id) {
+                      <mat-option [value]="o.id">{{ o.title }}</mat-option>
+                    }
+                  }
+                </mat-select>
+              </div>
+            }
+          </div>
+        </mat-card>
+      }
 
       @if (inviteOpen()) {
         <mat-card class="card invite-card">
@@ -74,6 +146,11 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
               <span class="chip" [class.on]="inviteRoleCfg()?.canInvite">מורשה להזמין</span>
               <span class="hint">נקבע אוטומטית לפי התפקיד</span>
             </div>
+            <mat-form-field appearance="outline" class="uses-field">
+              <mat-label>מכסת שימושים (ריק = ללא הגבלה)</mat-label>
+              <input matInput type="number" min="1" dir="ltr" [value]="maxUses()"
+                (input)="maxUses.set(parseUses($any($event.target).value))" />
+            </mat-form-field>
             <button mat-flat-button color="primary" (click)="createInvite()" [disabled]="inviteBusy()">
               @if (inviteBusy()) { <app-loader size="sm" color="#fff"></app-loader> } @else { הפק קישור הזמנה }
             </button>
@@ -88,10 +165,53 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
               </div>
             </div>
           }
+
+          <h3 class="invites-title">קישורי הזמנה קיימים</h3>
+          <div class="table-wrap">
+            @if (invitesLoading()) {
+              <div class="loading-block"><app-loader size="lg"></app-loader> טוען הזמנות…</div>
+            } @else {
+            <table mat-table [dataSource]="invites()">
+              <ng-container matColumnDef="code">
+                <th mat-header-cell *matHeaderCellDef>קוד</th>
+                <td mat-cell *matCellDef="let i"><code dir="ltr">{{ i.code }}</code></td>
+              </ng-container>
+              <ng-container matColumnDef="role">
+                <th mat-header-cell *matHeaderCellDef>תפקיד</th>
+                <td mat-cell *matCellDef="let i">{{ roleTitle(i.targetRole) }}</td>
+              </ng-container>
+              <ng-container matColumnDef="flags">
+                <th mat-header-cell *matHeaderCellDef>דגלים</th>
+                <td mat-cell *matCellDef="let i">{{ i.isManagerial ? 'ניהולי' : '' }} {{ i.canInvite ? '+מזמין' : '' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="uses">
+                <th mat-header-cell *matHeaderCellDef>ניצול</th>
+                <td mat-cell *matCellDef="let i">{{ i.uses }}{{ i.maxUses ? '/' + i.maxUses : '' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="active">
+                <th mat-header-cell *matHeaderCellDef>פעיל</th>
+                <td mat-cell *matCellDef="let i">
+                  <mat-slide-toggle [checked]="i.active" [disabled]="busyCode() === i.code" (change)="toggleInvite(i, $event.checked)"></mat-slide-toggle>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="share">
+                <th mat-header-cell *matHeaderCellDef>שיתוף</th>
+                <td mat-cell *matCellDef="let i">
+                  <button mat-icon-button color="primary" (click)="shareRow(i)" title="שתף בוואטסאפ">
+                    <mat-icon>share</mat-icon>
+                  </button>
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="inviteCols"></tr>
+              <tr mat-row *matRowDef="let row; columns: inviteCols;"></tr>
+            </table>
+            @if (!invites().length) { <p class="empty">אין קישורי הזמנה עדיין.</p> }
+            }
+          </div>
         </mat-card>
       }
 
-      <div class="mat-elevation-z2 table-wrap">
+      <div class="mat-elevation-z2 table-wrap crew-wrap">
         @if (loading()) {
           <div class="loading-block"><app-loader size="lg"></app-loader> טוען צוות…</div>
         } @else {
@@ -165,7 +285,8 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
     h2 { margin: 0; } .sub { margin: 2px 0 0; color: #64748b; font-size: 13px; }
     .ops { display: flex; gap: 8px; align-items: center; }
     .card { padding: 16px; margin: 12px 0 16px; }
-    .invite-grid { display: grid; grid-template-columns: 260px 1fr auto; gap: 12px; align-items: center; }
+    .invite-grid { display: grid; grid-template-columns: 260px 1fr 220px auto; gap: 12px; align-items: center; }
+    .uses-field { width: 220px; }
     .flag-chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #f1f5f9; color: #64748b; }
     .chip.on { background: #dcfce7; color: #15803d; font-weight: 600; }
@@ -173,7 +294,9 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
     .result { margin-top: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; }
     .link { word-break: break-all; color: #1d4ed8; }
     .row { display: flex; gap: 8px; margin-top: 8px; }
+    .invites-title { margin: 18px 0 8px; font-size: 15px; }
     .table-wrap { background: #fff; border-radius: 8px; overflow: hidden; }
+    .crew-wrap { margin-top: 4px; }
     table { width: 100%; }
     .who { display: flex; align-items: center; gap: 8px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -184,6 +307,16 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
     .badge.OFFLINE { background: #f1f5f9; color: #64748b; }
     .empty { text-align: center; color: #64748b; padding: 24px; }
     .loading-block { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px; color: #64748b; }
+    .roles-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .roles-head h3 { margin: 0 0 2px; font-size: 16px; }
+    .sub2 { margin: 0; color: #64748b; font-size: 12px; }
+    .role-grid { display: flex; flex-direction: column; gap: 2px; }
+    .role-row { display: grid; grid-template-columns: 130px 1fr 56px 72px 72px 190px; gap: 10px; align-items: center; padding: 4px 0; }
+    .role-row.head { font-size: 12px; color: #64748b; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 4px; }
+    .base-role { font-weight: 500; font-size: 13px; }
+    .title-input { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; }
+    .color-input { width: 44px; height: 30px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+    .vis-select { font-size: 13px; }
   `],
 })
 export class CrewManagerComponent implements OnInit {
@@ -195,6 +328,7 @@ export class CrewManagerComponent implements OnInit {
   private dialog = inject(MatDialog);
 
   cols = ['name', 'role', 'phone', 'status', 'ops'];
+  inviteCols = ['code', 'role', 'flags', 'uses', 'active', 'share'];
   eventId = signal<string>('');
   event = signal<FieldEvent | null>(null);
   crew = signal<LiveParticipant[]>([]);
@@ -204,16 +338,32 @@ export class CrewManagerComponent implements OnInit {
   inviteOpen = signal(false);
   inviteRole = signal<string>('guide');
   inviteBusy = signal(false);
+  maxUses = signal<number | null>(null);
   lastInviteCode = signal<string>('');
+  invites = signal<RoleInvite[]>([]);
+  invitesLoading = signal(true);
+  busyCode = signal<string | null>(null);
 
-  /** Effective per-event roles (base defaults + event overrides). */
-  roles = computed<EventRoleConfig[]>(() => rolesForEvent(this.event()));
+  rolesOpen = signal(false);
+  /** Draft of the event's 8 roles (base + this-event overrides). */
+  roles = signal<EventRoleConfig[]>(defaultRolesConfig());
+  rolesSaving = signal(false);
+  rolesDirty = signal(false);
+  private rolesSeeded = false;
+
   inviteRoleCfg = computed(() => this.roles().find((r) => r.id === this.inviteRole()));
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     this.eventId.set(id);
-    this.events.watchEvent(id, (e) => this.event.set(e));
+    this.events.watchEvent(id, (e) => {
+      this.event.set(e);
+      // Seed the role editor once so live snapshots don't clobber local edits.
+      if (!this.rolesSeeded && e) {
+        this.roles.set(rolesForEvent(e));
+        this.rolesSeeded = true;
+      }
+    });
     this.live.watchParticipants(id).subscribe({
       next: (list) => {
         this.crew.set(list);
@@ -222,6 +372,16 @@ export class CrewManagerComponent implements OnInit {
       error: (e: Error) => {
         this.snack.open('שגיאה בטעינת הצוות: ' + e.message, 'סגור', { duration: 3500 });
         this.loading.set(false);
+      },
+    });
+    this.invitesSvc.watchInvites(id).subscribe({
+      next: (list) => {
+        this.invites.set(list);
+        this.invitesLoading.set(false);
+      },
+      error: (e: Error) => {
+        this.snack.open('שגיאה בטעינת הזמנות: ' + e.message, 'סגור', { duration: 3500 });
+        this.invitesLoading.set(false);
       },
     });
   }
@@ -244,6 +404,10 @@ export class CrewManagerComponent implements OnInit {
     return PILOT_ROLE_LABELS[role] ?? role;
   }
 
+  baseTitle(id: string): string {
+    return BASE_ROLES.find((r) => r.id === id)?.title ?? id;
+  }
+
   displayName(p: LiveParticipant): string {
     return personName(p.name, p.phone);
   }
@@ -254,6 +418,32 @@ export class CrewManagerComponent implements OnInit {
 
   waLink(phone: string): string {
     return `https://wa.me/${phone.replace(/[^\d]/g, '')}`;
+  }
+
+  // ---- roles editor ----------------------------------------------------------
+
+  setRoleField<K extends keyof EventRoleConfig>(idx: number, key: K, value: EventRoleConfig[K]): void {
+    this.roles.update((list) => list.map((r, i) => (i === idx ? { ...r, [key]: value } : r)));
+    this.rolesDirty.set(true);
+  }
+
+  resetRoles(): void {
+    this.roles.set(defaultRolesConfig());
+    this.rolesDirty.set(true);
+  }
+
+  async saveRoles(): Promise<void> {
+    this.rolesSaving.set(true);
+    try {
+      await this.events.updateEvent(this.eventId(), { rolesConfig: this.roles() });
+      this.rolesDirty.set(false);
+      this.rolesSeeded = false; // re-seed from the saved snapshot
+      this.snack.open('תפקידי האירוע נשמרו.', 'אישור', { duration: 2500 });
+    } catch (e: unknown) {
+      this.snack.open('שמירה נכשלה: ' + (e instanceof Error ? e.message : ''), 'סגור', { duration: 3500 });
+    } finally {
+      this.rolesSaving.set(false);
+    }
   }
 
   // ---- crew actions ----------------------------------------------------------
@@ -314,6 +504,11 @@ export class CrewManagerComponent implements OnInit {
     this.inviteRole.set(role);
   }
 
+  parseUses(value: unknown): number | null {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+
   async createInvite(): Promise<void> {
     const cfg = this.inviteRoleCfg();
     if (!cfg) return;
@@ -324,7 +519,7 @@ export class CrewManagerComponent implements OnInit {
         targetRole: cfg.id,
         isManagerial: cfg.isManagerial,
         canInvite: cfg.canInvite,
-        maxUses: null,
+        maxUses: this.maxUses(),
       });
       this.lastInviteCode.set(code);
       this.snack.open('קישור ההזמנה הופק.', 'אישור', { duration: 2500 });
@@ -336,12 +531,12 @@ export class CrewManagerComponent implements OnInit {
   }
 
   inviteLinkFor(code: string): string {
-    return inviteLink(code);
+    return inviteLink(code, this.eventId());
   }
 
   copyInvite(): void {
     const code = this.lastInviteCode();
-    const text = `${code} ${inviteLink(code)}`;
+    const text = `${code} ${inviteLink(code, this.eventId())}`;
     void navigator.clipboard?.writeText(text).then(
       () => this.snack.open('הועתק.', 'אישור', { duration: 2000 }),
       () => this.snack.open(text, 'סגור', { duration: 6000 }),
@@ -354,7 +549,24 @@ export class CrewManagerComponent implements OnInit {
       this.event()?.name ?? '',
       this.roleTitle(this.inviteRole()),
       code,
+      this.eventId(),
     );
     window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener');
+  }
+
+  shareRow(i: RoleInvite): void {
+    const text = inviteWhatsAppText(this.event()?.name ?? '', this.roleTitle(i.targetRole), i.code, this.eventId());
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener');
+  }
+
+  async toggleInvite(i: RoleInvite, active: boolean): Promise<void> {
+    this.busyCode.set(i.code);
+    try {
+      await this.invitesSvc.setInviteActive(this.eventId(), i.code, active);
+    } catch {
+      this.snack.open('עדכון נכשל.', 'סגור', { duration: 3000 });
+    } finally {
+      this.busyCode.set(null);
+    }
   }
 }

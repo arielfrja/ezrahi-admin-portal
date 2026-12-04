@@ -21,13 +21,16 @@ export interface CreateInviteRequest {
   maxUses?: number | null;
 }
 
-/** Deep link base for field join (Android app handles /join?code=). */
-export function inviteLink(code: string): string {
-  return `https://ezrahi.app/join?code=${code}`;
+/** Public landing page on the deployed portal domain. Shows the code and an
+ *  "Open in app" / "Install" fallback when the app is not installed.
+ *  eventId lets the app GET the invite doc directly (rules allow `get` but not
+ *  collection-group `list` for field users). */
+export function inviteLink(code: string, eventId: string): string {
+  return `https://ezrahi-admin-portal.web.app/join?code=${code}&eventId=${eventId}`;
 }
 
-export function inviteWhatsAppText(eventName: string, roleTitle: string, code: string): string {
-  const link = inviteLink(code);
+export function inviteWhatsAppText(eventName: string, roleTitle: string, code: string, eventId: string): string {
+  const link = inviteLink(code, eventId);
   return encodeURIComponent(
     `הוזמנת לאירוע "${eventName}" בתפקיד ${roleTitle}.\nקוד הצטרפות: ${code}\nקישור: ${link}`,
   );

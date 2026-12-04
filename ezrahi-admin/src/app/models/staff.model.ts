@@ -1,6 +1,8 @@
 /** Task 5.1 — Permanent staff (organizations/{orgId}/permanent_staff). */
 
-export type StaffRole = 'manager' | 'medic' | 'security' | 'guide' | 'tail' | string;
+export type StaffRole =
+  | 'event_manager' | 'route_coordinator' | 'security' | 'clinic_head'
+  | 'medic' | 'guide' | 'driver' | 'tail' | string;
 
 export interface PermanentStaff {
   staffId: string;
@@ -20,12 +22,16 @@ export interface StaffForm {
   active: boolean;
 }
 
+/** Modern base-8 role ids (PRD §4.3) — shared with the event role config. */
 export const STAFF_ROLE_LABELS: Record<string, string> = {
-  manager: 'מנהל / רכז',
+  event_manager: 'מנהל אירוע',
+  route_coordinator: 'רכז מסלול',
+  security: 'קב״ט',
+  clinic_head: 'מנהל מרפאה',
   medic: 'חובש',
-  security: 'קב״ט / מאבטח',
   guide: 'מדריך',
+  driver: 'נהג / לוגיסטיקה',
   tail: 'מאסף',
 };
 
-export const STAFF_ROLE_OPTIONS = ['manager', 'medic', 'security', 'guide', 'tail'];
+export const STAFF_ROLE_OPTIONS = Object.keys(STAFF_ROLE_LABELS);

@@ -6,12 +6,14 @@ import { RoleRedirectComponent } from './components/role-redirect/role-redirect.
 import { StaffListComponent } from './components/staff-list/staff-list.component';
 import { ActivityListComponent } from './components/activity-list/activity-list.component';
 import { ActivityCreateComponent } from './components/activity-create/activity-create.component';
-import { InvitesGeneratorComponent } from './components/invites-generator/invites-generator.component';
 import { CrewManagerComponent } from './components/crew-manager/crew-manager.component';
 import { CommandCenterComponent } from './components/command-center/command-center.component';
 import { superAdminGuard, orgAdminGuard } from './guards/super-admin.guard';
+import { JoinLandingComponent } from './components/join-landing/join-landing.component';
 
 export const routes: Routes = [
+  // Public: field invite link fallback when the app is not installed.
+  { path: 'join', component: JoinLandingComponent },
   { path: 'login', component: LoginComponent },
   {
     path: 'super-admin',
@@ -31,7 +33,7 @@ export const routes: Routes = [
       { path: 'activities', component: ActivityListComponent },
       { path: 'activities/create', component: ActivityCreateComponent },
       { path: 'activities/:id/edit', component: ActivityCreateComponent },
-      { path: 'activities/:id/invites', component: InvitesGeneratorComponent },
+      { path: 'activities/:id/invites', redirectTo: '/org/activities/:id/crew' },
       { path: 'activities/:id/crew', component: CrewManagerComponent },
       { path: '', redirectTo: 'activities', pathMatch: 'full' },
     ],
