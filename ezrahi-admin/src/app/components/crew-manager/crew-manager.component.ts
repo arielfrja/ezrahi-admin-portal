@@ -301,10 +301,11 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
     .table-wrap { background: #fff; border-radius: 8px; overflow: hidden; }
     .crew-wrap { margin-top: 4px; }
     table { width: 100%; }
-    .who { display: flex; align-items: center; gap: 8px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .who { white-space: nowrap; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; margin-left: 8px; vertical-align: middle; }
     .role-select { width: 160px; display: block; }
-    .phone { display: flex; align-items: center; gap: 2px; }
+    .phone { white-space: nowrap; }
+    .phone a { vertical-align: middle; }
     .badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; }
     .badge.REMOVED { background: #fee2e2; color: #991b1b; }
     .badge.OFFLINE { background: #f1f5f9; color: #64748b; }
