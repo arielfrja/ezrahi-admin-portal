@@ -1,10 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
@@ -41,11 +43,12 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
+    MatFormFieldModule,
     MatIconModule,
+    MatInputModule,
     MatSelectModule,
     MatSlideToggleModule,
     MatTableModule,
@@ -58,7 +61,7 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
       <div class="head">
         <div>
           <h2>ניהול צוות — {{ event()?.name ?? '…' }}</h2>
-          <p class="sub">הוספה בהזמנה · עריכת פרטים · שינוי תפקיד · הסרה · תפקידי האירוע</p>
+          <p class="sub">כל הפעולות לניהול הצוות באירוע. השתמשו בכפתורים שמשמאל לפתיחת עורך התפקידים והזמנות חדשות.</p>
         </div>
         <div class="ops">
           <button mat-stroked-button type="button" (click)="rolesOpen.set(!rolesOpen())">
@@ -300,7 +303,7 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
     table { width: 100%; }
     .who { display: flex; align-items: center; gap: 8px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-    .role-select { min-width: 150px; }
+    .role-select { width: 160px; display: block; }
     .phone { display: flex; align-items: center; gap: 2px; }
     .badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; }
     .badge.REMOVED { background: #fee2e2; color: #991b1b; }
