@@ -198,8 +198,8 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
                 </td>
               </ng-container>
               <ng-container matColumnDef="share">
-                <th mat-header-cell *matHeaderCellDef>שיתוף</th>
-                <td mat-cell *matCellDef="let i">
+                <th mat-header-cell *matHeaderCellDef class="edge-col">שיתוף</th>
+                <td mat-cell *matCellDef="let i" class="edge-col">
                   <button mat-icon-button color="primary" (click)="shareRow(i)" title="שתף בוואטסאפ">
                     <mat-icon>share</mat-icon>
                   </button>
@@ -245,9 +245,11 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
             <th mat-header-cell *matHeaderCellDef>טלפון</th>
             <td mat-cell *matCellDef="let p" class="phone">
               @if (p.phone) {
+                <span class="phone-actions">
+                  <a mat-icon-button [href]="'tel:' + p.phone" matTooltip="חייג"><mat-icon>call</mat-icon></a>
+                  <a mat-icon-button [href]="waLink(p.phone)" target="_blank" rel="noopener" matTooltip="הודעה"><mat-icon>chat</mat-icon></a>
+                </span>
                 <span dir="ltr">{{ p.phone }}</span>
-                <a mat-icon-button [href]="'tel:' + p.phone" matTooltip="חייג"><mat-icon>call</mat-icon></a>
-                <a mat-icon-button [href]="waLink(p.phone)" target="_blank" rel="noopener" matTooltip="הודעה"><mat-icon>chat</mat-icon></a>
               } @else {
                 <span class="hint">—</span>
               }
@@ -260,8 +262,8 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
             </td>
           </ng-container>
           <ng-container matColumnDef="ops">
-            <th mat-header-cell *matHeaderCellDef>פעולות</th>
-            <td mat-cell *matCellDef="let p">
+            <th mat-header-cell *matHeaderCellDef class="edge-col">פעולות</th>
+            <td mat-cell *matCellDef="let p" class="edge-col">
               <button mat-icon-button color="primary" (click)="editCrew(p)" matTooltip="עריכת שם/טלפון">
                 <mat-icon>edit</mat-icon>
               </button>
@@ -305,9 +307,12 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; margin-left: 8px; vertical-align: middle; }
     .role-select { width: 160px; display: block; }
     .phone { white-space: nowrap; }
-    .phone a { vertical-align: middle; }
+    .phone-actions { float: left; display: inline-flex; align-items: center; }
+    .phone-actions a { vertical-align: middle; }
     .badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; }
     .badge.REMOVED { background: #fee2e2; color: #991b1b; }
+    /* Last column of a table: hug the row's end edge (left in RTL), never absorb spare width. */
+    th.edge-col, td.edge-col { width: 1%; white-space: nowrap; text-align: end; padding-inline-end: 4px; }
     .badge.OFFLINE { background: #f1f5f9; color: #64748b; }
     .empty { text-align: center; color: #64748b; padding: 24px; }
     .loading-block { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px; color: #64748b; }
