@@ -1,0 +1,24 @@
+# Gitleaks configuration — Ezrahi admin portal
+#
+# Mirror of the workspace config (F:\development\Ezrahi\gitleaks.toml). Keep the
+# allowlist values in sync. It only silences *public identifiers* that gitleaks
+# mistakes for secrets:
+#
+#   * Firebase client API keys (`AIza...`) — shipped inside every web bundle by
+#     design; access is enforced by Firestore rules and Google Cloud API-key
+#     restrictions (HTTP referrers), not by hiding the key.
+#   * The firebase-tools OAuth client secret — a public constant of Google's
+#     open-source CLI.
+#
+# Any new key, token, password or private key is still reported.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Known public Firebase / firebase-tools identifiers (not secrets)"
+regexes = [
+  '''AIzaSyBhyAH5DwJDqqmQOF68uZR00YhWAXdK-tA''', # Firebase web key (environments)
+  '''AIzaSyCbl5s9FdUS_2AswBRaXsCLCBr4h8iQjWE''', # Firebase Android key (legacy manifest / google-services.json)
+  '''j9iVZfS8kkCEFUPaAeJV0sAi''',               # firebase-tools OAuth client secret (public CLI constant)
+]
