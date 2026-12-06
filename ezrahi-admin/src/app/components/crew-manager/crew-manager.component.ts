@@ -245,10 +245,6 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
             <th mat-header-cell *matHeaderCellDef>טלפון</th>
             <td mat-cell *matCellDef="let p" class="phone">
               @if (p.phone) {
-                <span class="phone-actions">
-                  <a mat-icon-button [href]="'tel:' + p.phone" matTooltip="חייג"><mat-icon>call</mat-icon></a>
-                  <a mat-icon-button [href]="waLink(p.phone)" target="_blank" rel="noopener" matTooltip="הודעה"><mat-icon>chat</mat-icon></a>
-                </span>
                 <span dir="ltr">{{ p.phone }}</span>
               } @else {
                 <span class="hint">—</span>
@@ -264,6 +260,10 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
           <ng-container matColumnDef="ops">
             <th mat-header-cell *matHeaderCellDef class="edge-col">פעולות</th>
             <td mat-cell *matCellDef="let p" class="edge-col">
+              @if (p.phone) {
+                <a mat-icon-button color="primary" [href]="'tel:' + p.phone" matTooltip="חייג"><mat-icon>call</mat-icon></a>
+                <a mat-icon-button color="primary" [href]="waLink(p.phone)" target="_blank" rel="noopener" matTooltip="הודעה"><mat-icon>chat</mat-icon></a>
+              }
               <button mat-icon-button color="primary" (click)="editCrew(p)" matTooltip="עריכת שם/טלפון">
                 <mat-icon>edit</mat-icon>
               </button>
@@ -307,8 +307,6 @@ import { PILOT_ROLE_LABELS, personName, presenceLabel } from '../../utils/labels
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; margin-left: 8px; vertical-align: middle; }
     .role-select { width: 160px; display: block; }
     .phone { white-space: nowrap; }
-    .phone-actions { float: left; display: inline-flex; align-items: center; }
-    .phone-actions a { vertical-align: middle; }
     .badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; }
     .badge.REMOVED { background: #fee2e2; color: #991b1b; }
     /* Last column of a table: hug the row's end edge (left in RTL), never absorb spare width. */
